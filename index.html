@@ -195,17 +195,17 @@
       <input type="number" step="0.0001" id="precioActual" class="input-price" value="16.2562">
     </div>
 
-    <!-- Formulario para Nueva Compra de este Bloque -->
+    <!-- Formulario para Nueva Compra (Auto-calculado) -->
     <div class="card">
       <div class="label-sm" style="margin-bottom: 8px;">Añadir Aportación a este Bloque</div>
       <div class="form-grid">
-        <input type="number" id="inputEuros" placeholder="Euros (€)" step="0.01">
-        <input type="number" id="inputPart" placeholder="Participaciones" step="0.0001">
+        <input type="number" id="inputEuros" placeholder="Euros (€)" step="0.01" oninput="autocalcularParticipaciones()">
+        <input type="number" id="inputPart" placeholder="Part. (Auto)" step="0.0001">
       </div>
       <button onclick="agregarCompra()">Añadir a esta sub-cartera</button>
     </div>
 
-    <!-- Historial de Aportaciones de este Bloque -->
+    <!-- Historial de Aportaciones -->
     <div class="card">
       <div class="label-sm" style="margin-bottom: 12px;">Aportaciones Registradas</div>
       <div id="listaHistorial"></div>
@@ -213,7 +213,6 @@
   </div>
 
   <script>
-    // Datos iniciales: solo tus 400 € y 24.606 participaciones iniciales
     const datosIniciales = [
       { id: '1', fecha: '23/07/2026', euros: 400, participaciones: 24.606 }
     ];
@@ -222,6 +221,19 @@
     let precio = localStorage.getItem('myinvestor_bloque_precio') || "16.2562";
 
     document.getElementById('precioActual').value = precio;
+
+    // Cálculo automático de participaciones según los euros introducidos
+    function autocalcularParticipaciones() {
+      const euros = parseFloat(document.getElementById('inputEuros').value);
+      const precioNum = parseFloat(document.getElementById('precioActual').value) || 0;
+
+      if (euros && precioNum > 0) {
+        const participacionesEstimadas = euros / precioNum;
+        document.getElementById('inputPart').value = participacionesEstimadas.toFixed(4);
+      } else {
+        document.getElementById('inputPart').value = '';
+      }
+    }
 
     function calcular() {
       const precioNum = parseFloat(document.getElementById('precioActual').value) || 0;
@@ -273,7 +285,7 @@
       const part = parseFloat(document.getElementById('inputPart').value.replace(',', '.'));
 
       if (!euros || !part) {
-        alert("Por favor, introduce los euros y las participaciones de la compra");
+        alert("Por favor, introduce al menos el importe en euros");
         return;
       }
 
@@ -303,7 +315,11 @@
       calcular();
     }
 
-    document.getElementById('precioActual').addEventListener('input', calcular);
+    // Escuchar eventos para recalcular al cambiar el precio
+    document.getElementById('precioActual').addEventListener('input', () => {
+      calcular();
+      autocalcularParticipaciones();
+    });
 
     // Inicializar
     calcular();
