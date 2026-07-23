@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mi S&P 500 - MyInvestor</title>
+  <title>Mi Sub-Cartera S&P 500</title>
   <style>
     :root {
       --bg: #121212;
@@ -32,7 +32,14 @@
     }
 
     h1 {
-      font-size: 1.4rem;
+      font-size: 1.3rem;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--subtext);
       text-align: center;
       margin-bottom: 20px;
     }
@@ -93,7 +100,7 @@
     }
 
     .input-price {
-      width: 90px;
+      width: 100px;
       text-align: center;
       color: var(--green);
       font-weight: bold;
@@ -139,6 +146,16 @@
       border-bottom: none;
     }
 
+    .btn-delete {
+      background: transparent;
+      color: var(--red);
+      border: none;
+      font-size: 0.8rem;
+      width: auto;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
     .date { font-weight: bold; font-size: 0.9rem; }
     .parts { font-size: 0.8rem; color: var(--subtext); }
     .euros { font-weight: bold; color: var(--green); }
@@ -149,16 +166,17 @@
 <body>
 
   <div class="container">
-    <h1>MyInvestor S&P 500 📈</h1>
+    <h1>Control Aislado S&P 500 🎯</h1>
+    <div class="subtitle">Seguimiento exclusivo para tu bloque de aportaciones</div>
 
     <!-- Card de Resumen -->
     <div class="card">
-      <div class="label-sm">Valor Actual Total</div>
+      <div class="label-sm">Valor de esta Sub-Cartera</div>
       <div class="total-val" id="valorTotal">0,00 €</div>
 
       <div class="metrics-grid">
         <div>
-          <div class="label-sm">Capital Invertido</div>
+          <div class="label-sm">Invertido Aquí</div>
           <div class="metric-val" id="totalInvertido">0,00 €</div>
         </div>
         <div>
@@ -168,38 +186,40 @@
       </div>
     </div>
 
-    <!-- Control del Precio del Fondo -->
+    <!-- Control del Precio General del Fondo -->
     <div class="card price-control">
-      <span class="label-sm">Precio Actual (€/part):</span>
+      <div>
+        <div class="label-sm">Valor Liquidativo (€)</div>
+        <div style="font-size: 0.75rem; color: var(--subtext);">Precio actual del fondo en MyInvestor</div>
+      </div>
       <input type="number" step="0.0001" id="precioActual" class="input-price" value="16.2562">
     </div>
 
-    <!-- Formulario para Nueva Compra -->
+    <!-- Formulario para Nueva Compra de este Bloque -->
     <div class="card">
-      <div class="label-sm" style="margin-bottom: 8px;">Añadir Aportación</div>
+      <div class="label-sm" style="margin-bottom: 8px;">Añadir Aportación a este Bloque</div>
       <div class="form-grid">
         <input type="number" id="inputEuros" placeholder="Euros (€)" step="0.01">
         <input type="number" id="inputPart" placeholder="Participaciones" step="0.0001">
       </div>
-      <button onclick="agregarCompra()">Registrar Compra</button>
+      <button onclick="agregarCompra()">Añadir a esta sub-cartera</button>
     </div>
 
-    <!-- Historial de Aportaciones -->
+    <!-- Historial de Aportaciones de este Bloque -->
     <div class="card">
-      <div class="label-sm" style="margin-bottom: 12px;">Historial de Aportaciones</div>
+      <div class="label-sm" style="margin-bottom: 12px;">Aportaciones Registradas</div>
       <div id="listaHistorial"></div>
     </div>
   </div>
 
   <script>
-    // Datos iniciales si la app se abre por primera vez
+    // Datos iniciales: solo tus 400 € y 24.606 participaciones iniciales
     const datosIniciales = [
       { id: '1', fecha: '23/07/2026', euros: 400, participaciones: 24.606 }
     ];
 
-    // Cargar datos guardados en el navegador o usar iniciales
-    let compras = JSON.parse(localStorage.getItem('myinvestor_compras')) || datosIniciales;
-    let precio = localStorage.getItem('myinvestor_precio') || "16.2562";
+    let compras = JSON.parse(localStorage.getItem('myinvestor_bloque_compras')) || datosIniciales;
+    let precio = localStorage.getItem('myinvestor_bloque_precio') || "16.2562";
 
     document.getElementById('precioActual').value = precio;
 
@@ -213,7 +233,7 @@
       const ganancia = valorTotal - totalInvertido;
       const pct = totalInvertido > 0 ? (ganancia / totalInvertido) * 100 : 0;
 
-      // Actualizar interfaz
+      // Actualizar pantalla
       document.getElementById('valorTotal').innerText = valorTotal.toFixed(2) + ' €';
       document.getElementById('totalInvertido').innerText = totalInvertido.toFixed(2) + ' €';
       
@@ -222,8 +242,7 @@
       elGanancia.innerText = `${signo}${ganancia.toFixed(2)} € (${pct.toFixed(2)}%)`;
       elGanancia.className = `metric-val ${ganancia >= 0 ? 'pos' : 'neg'}`;
 
-      // Guardar precio actual en storage
-      localStorage.setItem('myinvestor_precio', precioNum);
+      localStorage.setItem('myinvestor_bloque_precio', precioNum);
       
       renderHistorial();
     }
@@ -238,9 +257,12 @@
         div.innerHTML = `
           <div>
             <div class="date">${item.fecha}</div>
-            <div class="parts">${item.participaciones} part.</div>
+            <div class="parts">${item.participaciones} participaciones</div>
           </div>
-          <div class="euros">${Number(item.euros).toFixed(2)} €</div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="euros">${Number(item.euros).toFixed(2)} €</div>
+            <button class="btn-delete" onclick="eliminarCompra('${item.id}')">✕</button>
+          </div>
         `;
         lista.appendChild(div);
       });
@@ -248,10 +270,10 @@
 
     function agregarCompra() {
       const euros = parseFloat(document.getElementById('inputEuros').value);
-      const part = parseFloat(document.getElementById('inputPart').value);
+      const part = parseFloat(document.getElementById('inputPart').value.replace(',', '.'));
 
       if (!euros || !part) {
-        alert("Por favor, rellena los euros y las participaciones");
+        alert("Por favor, introduce los euros y las participaciones de la compra");
         return;
       }
 
@@ -263,19 +285,27 @@
       };
 
       compras.unshift(nuevaCompra);
-      localStorage.setItem('myinvestor_compras', JSON.stringify(compras));
+      guardarYCalcular();
 
-      // Limpiar campos
       document.getElementById('inputEuros').value = '';
       document.getElementById('inputPart').value = '';
+    }
 
+    function eliminarCompra(id) {
+      if (confirm("¿Quieres eliminar esta aportación del control separado?")) {
+        compras = compras.filter(item => item.id !== id);
+        guardarYCalcular();
+      }
+    }
+
+    function guardarYCalcular() {
+      localStorage.setItem('myinvestor_bloque_compras', JSON.stringify(compras));
       calcular();
     }
 
-    // Escuchar cambios en el input de precio
     document.getElementById('precioActual').addEventListener('input', calcular);
 
-    // Render inicial
+    // Inicializar
     calcular();
   </script>
 </body>
